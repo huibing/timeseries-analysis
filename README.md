@@ -221,6 +221,21 @@ python test/fixtures/generate-mf4.py   # 重新生成 MF4 夹具（需 pip insta
 - [`docs/cli-spec.md`](docs/cli-spec.md) — 命令、参数、输出 schema、错误码
 - [`docs/format-adapters.md`](docs/format-adapters.md) — 新增文件格式的步骤
 
+## 仓库说明
+
+本仓库使用 **SHA-256** 对象格式（与远端一致）。克隆、提交、推送都需要支持 sha256 的 Git
+（2.42+ 默认可用）。不要用默认的 `git init`（SHA-1）重新初始化后再推送到这个远端，否则会报：
+
+```
+fatal: the receiving end does not support this repository's hash algorithm
+```
+
+确认当前仓库格式：
+
+```bash
+git rev-parse --show-object-format   # 期望输出 sha256
+```
+
 ## License
 
 MIT
