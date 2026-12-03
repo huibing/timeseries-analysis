@@ -13,7 +13,7 @@ total 2: step=1, spike=1
 trend: up slope=1.76006
 ```
 
-> 状态：M1（8 个命令、双格式、45 个测试）。设计与契约见 [`docs/`](docs/)。
+> 状态：M1（8 个命令、双格式、MDF4 双引擎、52 个测试）。设计与契约见 [`docs/`](docs/)。
 
 ---
 
@@ -37,7 +37,7 @@ Agent 打不开一个 200 MB 的 mf4，也读不了二进制。它需要的是�
 ```bash
 npm install
 npm run build          # 打包 MDF4 读取器 + 编译 TypeScript
-npm test               # 45 个测试
+npm test               # 52 个测试
 node dist/src/cli.js --help
 ```
 
@@ -47,6 +47,17 @@ node dist/src/cli.js --help
 npm link               # 之后可直接执行 tsa
 tsa formats
 ```
+
+### 可选的 Rust MDF4 引擎
+
+默认引擎是纯 JS。想用 Rust 解析器（[`mf4_rust`](https://github.com/huibing/mf4_rust)）时：
+
+```bash
+npm run build:bridge   # 需要 Rust 工具链，产出 native/mf4-bridge/target/release/mf4-bridge
+tsa inspect run.mf4 --engine rust
+```
+
+详见下面的「MDF4 双引擎」。
 
 ### 关于 MDF4 依赖
 
@@ -100,8 +111,36 @@ tsa read data.csv -s torque --format csv | head
 | `detect <file>` | 突变 / 尖峰 / 缺口 / 卡死 | `-s` `--detectors` `--sensitivity` `--threshold` |
 | `schema` | 机器可读的命令/参数/错误码描述 | – |
 
-全局选项：`--format json|table|csv|ndjson`、`--pretty`、`--out <path>`、`--absolute`、`--quiet`，
+全局选项：`--format json|table|csv|ndjson`、`--pretty`、`--out <path>`、`--absolute`、`--quiet`、`--engine js|rust`，
 以及 CSV 专用的 `--time-column`、`--delimiter`、`--no-header`。
+
+---
+
+## MDF4 双引擎
+
+同一个 `SeriesFile` 契约下有两套 MDF4 实现，输出完全一致：
+
+| 引擎 | 实现 | 启用方式 |
+| --- | --- | --- |
+| `js`（默认） | `@voltex-viewer/mdf-reader`，esbuild 打包 | 开箱可用 |
+| `rust` | [`mf4_rust`](https://github.com/huibing/mf4_rust) + `mf4-bridge` 子进程 | `npm run build:bridge` 后 `--engine rust` |
+
+```bash
+npm run build:bridge
+tsa detect run.mf4 -s VehicleSpeed --engine rust
+TSA_MF4_ENGINE=rust tsa inspect run.mf4      # 环境变量等价
+```
+
+实现方式是 NDJSON 子进程而不是 napi 插件：`tsa` 本来就是一次调用一个进程，多一个进程的代价可忽略，
+换来的是零 ABI 风险、不需要为每个平台预编译 `.node`。样本用 base64 编码的 f64 传输，
+10k 点一次往返约 1 ms。
+
+两者差异（已知且可接受）：
+
+- Rust 引擎暂不返回 `formatVersion`（`inspect` 里显示 `-`）。
+- Rust 引擎的整数通道 `dtype` 更精确（`uint64` 而非 `float64`）。
+- Rust 侧 ≤ 2 GB 的文件整体读入内存（> 2 GB 走 mmap），JS 侧始终按需切片。
+- 没构建 `mf4-bridge` 时 `--engine rust` 会明确报 `E_UNSUPPORTED_FORMAT` 并给出构建提示，不会静默降级。
 
 ---
 
@@ -175,8 +214,11 @@ src/
 │   ├── types.ts    #   FormatAdapter / SeriesFile 契约
 │   ├── registry.ts #   注册 + 魔数/扩展名探测
 │   ├── csv/        #   流式 RFC4180 解析
-│   └── mdf4/       #   MDF4（经 esbuild 打包的读取器）
+│   ├── mdf4/       #   MDF4（经 esbuild 打包的读取器）
+│   └── mf4-rust/   #   MDF4（Rust 子进程，可选）
 └── util/
+
+native/mf4-bridge/  # Rust NDJSON 桥，依赖 ../../rust/mf4_rust
 ```
 
 命令层不包含任何格式分支：新增一种文件格式 = 实现一个 `FormatAdapter` + 注册一行。
@@ -193,6 +235,7 @@ npm test
 - `test/core.test.ts` — 数值、时间轴、统计、抽稀、检测器（含阶跃/尖峰互不误报）
 - `test/csv.test.ts` — RFC4180、单位提取、无表头、NaN、毫秒单位、缺口
 - `test/mdf4.test.ts` — 元数据、时间轴、样本解码、多 channel group、DLDC 压缩
+- `test/mf4-rust.test.ts` — Rust 引擎与 JS 引擎逐点对拍（未构建 bridge 时自动跳过）
 - `test/registry.test.ts` — 魔数优先于扩展名、不支持格式、缺失文件
 - `test/cli.test.ts` — 端到端命令、退出码、错误结构
 

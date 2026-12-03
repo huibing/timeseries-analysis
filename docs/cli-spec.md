@@ -29,6 +29,7 @@ tsa <command> --help
 | `--out <path>` | string | – | 写入文件而不是 stdout |
 | `--quiet` | bool | false | 抑制 stderr 警告 |
 | `--absolute` | bool | false | 额外输出 ISO-8601 UTC 绝对时间字段 |
+| `--engine` | `js\|rust` | `js` | MDF4 解析引擎；`rust` 需先 `npm run build:bridge`（也可用 `TSA_MF4_ENGINE=rust`） |
 | `--time-column <name>` | string | 自动 | CSV：指定时间列（也接受列序号，从 0 开始） |
 | `--delimiter <char>` | string | 自动 | CSV：`','` `';'` `'\t'` `'|'` |
 | `--no-header` | bool | false | CSV：首行不是表头 |

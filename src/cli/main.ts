@@ -51,6 +51,8 @@ export async function main(argv: string[]): Promise<number> {
       throw usage('--format csv is only supported by "read"', 'use --format json or --format table');
     }
 
+    applyEngineOption(parsed.options.engine);
+
     const result = await command.run({
       command: command.name,
       positionals: parsed.positionals,
@@ -69,4 +71,18 @@ export async function main(argv: string[]): Promise<number> {
     }
     return exitCodeOf(err);
   }
+}
+
+/** `--engine` 只影响 MDF4：rust 走 mf4-bridge 子进程，js 走内置读取器。 */
+function applyEngineOption(value: unknown): void {
+  if (value === undefined) return;
+  if (value === 'rust') {
+    process.env.TSA_MF4_ENGINE = 'rust';
+    return;
+  }
+  if (value === 'js') {
+    delete process.env.TSA_MF4_ENGINE;
+    return;
+  }
+  throw usage(`invalid --engine "${String(value)}"`, 'expected "js" or "rust"');
 }

@@ -27,7 +27,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run build && node --test \"dist/test/*.test.js\"",
     "test:only": "node --test \"dist/test/*.test.js\"",
-    "fixtures:csv": "node test/fixtures/generate-csv.mjs"
+    "fixtures:csv": "node test/fixtures/generate-csv.mjs",
+    "build:bridge": "cargo build --release --manifest-path native/mf4-bridge/Cargo.toml"
   },
   "dependencies": {
     "@voltex-viewer/mdf-reader": "^0.8.0"

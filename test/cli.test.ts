@@ -53,7 +53,7 @@ describe('cli', () => {
     assert.equal(result.code, 0);
     assert.equal(result.json.ok, true);
     const ids = result.json.data.formats.map((f: { id: string }) => f.id);
-    assert.deepEqual(ids.sort(), ['csv', 'mdf4']);
+    assert.deepEqual(ids.sort(), ['csv', 'mdf4', 'mdf4-rust']);
   });
 
   it('inspects an mf4 file', async () => {

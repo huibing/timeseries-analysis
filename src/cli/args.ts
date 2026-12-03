@@ -57,6 +57,7 @@ export const GLOBAL_OPTIONS: OptionSpec[] = [
   { name: 'time-column', type: 'string', description: 'CSV 时间列（列名或 0 基序号）' },
   { name: 'delimiter', type: 'string', description: 'CSV 分隔符，如 "," ";" "\\t"' },
   { name: 'header', type: 'boolean', default: true, description: 'CSV 首行是否为表头（--no-header 关闭）' },
+  { name: 'engine', type: 'string', description: 'MDF4 解析引擎：js（默认）或 rust（需先 npm run build:bridge）' },
   { name: 'help', type: 'boolean', default: false, description: '打印帮助' },
   { name: 'version', type: 'boolean', default: false, description: '打印版本' },
 ];

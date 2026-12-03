@@ -1,0 +1,21 @@
+[package]
+name = "mf4-bridge"
+version = "0.1.0"
+edition = "2021"
+description = "NDJSON bridge that exposes mf4_parse to the tsa Node CLI"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "mf4-bridge"
+path = "src/main.rs"
+
+[dependencies]
+# 本地开发用 path 依赖；分发时改成
+# mf4_parse = { git = "git@github.com:huibing/mf4_rust.git" }
+mf4_parse = { path = "../../../../rust/mf4_rust" }
+serde_json = "1.0"
+base64 = "0.22"
+
+[profile.release]
+strip = true

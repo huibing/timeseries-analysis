@@ -194,3 +194,36 @@ registerAdapter(parquetAdapter);   // 一行
 - 单位：从表头 `Name [unit]` 或 `Name (unit)` 提取。
 - 缺失值：空串、`NaN`、`N/A`、`NA`、`null`、`-` → `NaN`。
 - 流式解析（RFC4180，支持引号内换行），内存只保留元数据；`readChannel` 再走一遍取目标列。
+
+### 4.3 MDF4 双引擎
+
+`mdf4` 与 `mdf4-rust` 是两个 adapter，实现同一个 `SeriesFile` 契约，因此命令层完全无感：
+
+| | `mdf4` | `mdf4-rust` |
+| --- | --- | --- |
+| 解析器 | `@voltex-viewer/mdf-reader`（JS） | `mf4_parse`（Rust） |
+| 进程模型 | 进程内 | `mf4-bridge` 子进程 + NDJSON |
+| 默认 | 是 | 否（`experimental: true`） |
+| 启用 | – | `--engine rust` 或 `TSA_MF4_ENGINE=rust` |
+
+**为什么是子进程而不是 napi 插件**：`tsa` 本身一次调用一个进程，多一个子进程的启动成本（约 5–20 ms）
+可以忽略；而 napi 需要为每个平台预编译 `.node`、处理 `Send`/`Sync`（`Mf4Wrapper` 内含 `RefCell`），
+收益只有「少一次进程启动」。等出现「一个进程里读几千次」的场景再换。
+
+**协议**（`native/mf4-bridge/src/main.rs`）：
+
+```text
+{"id":1,"cmd":"open","path":"run.mf4"}
+{"id":2,"cmd":"read","dg":0,"cg":0,"cn":1,"start":0,"end":1.5}
+{"id":3,"cmd":"read","dg":0,"cg":0,"master":true}
+{"id":4,"cmd":"close"}
+```
+
+- 请求/响应严格一一对应（靠 `id` 配对），stdout 只有响应行。
+- 样本用 base64 编码的 little-endian f64 传输，避免 JSON 数字数组的开销。
+- 通道用 `(dg, cg, cn)` 索引寻址：通道名在文件内可能重复（多个 group 都有 `speed`），
+  按名字查会互相覆盖。`mf4_parse` 为此新增了 `get_channel_group_refs` / `get_channel_data_at` 等 API。
+- 时间通道由 TS 侧根据 `groups[].master` 合成，保证与 JS 引擎的 `listChannels()` 一致。
+
+**已知差异**：`formatVersion` 暂为 `null`；整数通道 `dtype` 更精确（`uint64`）；
+Rust 侧 ≤ 2 GB 整体读入内存（> 2 GB mmap），JS 侧按需切片。

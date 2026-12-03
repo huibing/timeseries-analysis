@@ -1,6 +1,8 @@
 node_modules/
 dist/
 .scratch/
+native/mf4-bridge/target/
+native/bin/
 *.log
 .DS_Store
 Thumbs.db

@@ -25,7 +25,9 @@ export type {
 
 export { emptyTick } from './formats/types.js';
 export { listAdapters, openFile, registerAdapter, supportedExtensions } from './formats/registry.js';
-export { registerBuiltinFormats, csvAdapter, mdf4Adapter } from './formats/builtin.js';
+export { registerBuiltinFormats, csvAdapter, mdf4Adapter, mdf4RustAdapter } from './formats/builtin.js';
+export { Mf4RustFile } from './formats/mf4-rust/index.js';
+export { findBridge as findMf4Bridge, isRustEngineEnabled } from './formats/mf4-rust/bridge.js';
 
 export { computeTimeAxis, findGaps, sliceBounds } from './core/timeAxis.js';
 export { computeQuality, computeStats } from './core/stats.js';
