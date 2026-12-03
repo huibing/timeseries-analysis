@@ -1,0 +1,5 @@
+* text=auto
+
+# 测试夹具：MDF4 是二进制，不能做换行转换
+*.mf4 binary
+*.mdf binary
